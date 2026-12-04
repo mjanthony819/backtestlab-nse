@@ -18,7 +18,7 @@ export default function Chart({ dates, lines, height = 360, log = false, area = 
       if (dead || !el.current) return;
       const chart = lc.createChart(el.current, {
         height, autoSize: true,
-        layout: { background: { type: lc.ColorType.Solid, color: "#071A24" }, textColor: "#9A9AA2", fontFamily: "Geist Mono, monospace", fontSize: 11 },
+        layout: { background: { type: lc.ColorType.Solid, color: "#071A24" }, textColor: "#9A9AA2", fontFamily: "Space Mono, monospace", fontSize: 11 },
         grid: { vertLines: { color: "#0A2230" }, horzLines: { color: "#0A2230" } },
         rightPriceScale: { borderColor: "#1A4557", mode: log ? lc.PriceScaleMode.Logarithmic : lc.PriceScaleMode.Normal },
         timeScale: { borderColor: "#1A4557", fixLeftEdge: true, fixRightEdge: true, rightOffset: 0 },
