@@ -18,7 +18,7 @@ It is built to be hard to fool yourself with: signals use only past data, trades
 
 ## What is in it
 
-- **Strategies:** SMA crossover, RSI mean reversion, 12-1 momentum, Bollinger reversion, buy-and-hold baseline. Each is a function from prices to a 0/1 position. Parameters are declared once in `backend/engine/strategies.py` and the frontend builds its forms from `GET /strategies`.
+- **Strategies:** SMA crossover, RSI mean reversion, 12-1 momentum, Donchian breakout, Bollinger reversion, buy-and-hold baseline. Each is a function from prices to a 0/1 position. Parameters are declared once in `backend/engine/strategies.py` and the frontend builds its forms from `GET /strategies`.
 - **Output:** equity curve vs buy-and-hold and Nifty 50, drawdown, CAGR, Sharpe (+90% bootstrap interval), max drawdown, win rate, trades, exposure, full trade list with CSV download.
 - **Compare page:** overlay up to three strategies on one stock.
 - **Shareable:** the whole state lives in the URL query string.

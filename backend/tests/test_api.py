@@ -25,6 +25,27 @@ def test_backtest_cached_ticker(sid):
     assert j["metrics"]["max_drawdown"] <= 0
 
 
+def test_bad_dates_are_a_client_error_not_a_data_failure():
+    # An unparseable date used to reach the pandas slice, raise a TypeError and
+    # come back as 502 "Could not load data for ...", which blames the data
+    # source for a bad query.
+    for field, body in [
+        ("start", {"start": "not-a-date"}),
+        ("start", {"start": "2024-13-01"}),
+        ("end", {"end": "31/01/2024"}),
+    ]:
+        r = client.post("/backtest", json={"ticker": "RELIANCE", "strategy": "sma_cross", **body})
+        assert r.status_code == 400, (field, r.status_code, r.text)
+        assert field in r.json()["detail"]
+
+
+def test_start_after_end_is_reported_as_such():
+    r = client.post("/backtest", json={"ticker": "RELIANCE", "strategy": "sma_cross",
+                                       "start": "2024-01-01", "end": "2023-01-01"})
+    assert r.status_code == 400
+    assert "is after end" in r.json()["detail"]
+
+
 def test_bad_inputs():
     assert client.post("/backtest", json={"ticker": "TCS", "strategy": "nope"}).status_code == 400
     assert client.post("/backtest", json={"ticker": "TCS", "strategy": "sma_cross",
