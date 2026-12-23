@@ -1,5 +1,6 @@
 """BacktestLab NSE API."""
 import os
+from datetime import date
 
 import numpy as np
 import pandas as pd
@@ -49,9 +50,25 @@ def _series(s: pd.Series, nd=5):
     return [round(float(v), nd) for v in s.to_numpy()]
 
 
+def _date_arg(value: str | None, field: str) -> str | None:
+    """Reject an unparseable date before it reaches the pandas slice, so a bad
+    query comes back as a 400 naming the field instead of a 502 blaming the
+    data source."""
+    if value in (None, ""):
+        return None
+    try:
+        return date.fromisoformat(value).isoformat()
+    except ValueError:
+        raise HTTPException(400, f"{field} must be a date like 2024-01-31, got {value!r}")
+
+
 def compute(req: Req):
     if req.strategy not in strategies.STRATEGIES:
         raise HTTPException(400, f"Unknown strategy {req.strategy}")
+    req.start = _date_arg(req.start, "start")
+    req.end = _date_arg(req.end, "end")
+    if req.start and req.end and req.start > req.end:
+        raise HTTPException(400, f"start {req.start} is after end {req.end}")
     try:
         df, source = data.load(req.ticker)
         params = strategies.clean_params(req.strategy, req.params)
