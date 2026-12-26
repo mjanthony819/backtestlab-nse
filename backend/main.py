@@ -71,13 +71,21 @@ def compute(req: Req):
         raise HTTPException(400, f"start {req.start} is after end {req.end}")
     try:
         df, source = data.load(req.ticker)
+    except ValueError as e:  # unknown or malformed symbol
+        raise HTTPException(400, str(e))
+    except Exception as e:  # yahoo failure, unreadable cache
+        raise HTTPException(502, f"Could not load data for {req.ticker}: {e}")
+    try:
         params = strategies.clean_params(req.strategy, req.params)
         sig = strategies.positions(req.strategy, df, params)
         win, ret, held, trades = bt.run(df, sig, req.start, req.end, req.cost_bps)
     except ValueError as e:
         raise HTTPException(400, str(e))
-    except Exception as e:  # yahoo failure etc
-        raise HTTPException(502, f"Could not load data for {req.ticker}: {e}")
+    except Exception as e:
+        # The data is already loaded, so this is the engine failing on it. Do
+        # not report it as a data-source problem: that sends people to look at
+        # Yahoo for a bug in our own code.
+        raise HTTPException(500, f"Backtest failed for {req.ticker} with {req.strategy}: {e}")
     eq = bt.equity(ret)
     # buy-and-hold: same engine, same costs
     bh_sig = pd.Series(1.0, index=win.index)
