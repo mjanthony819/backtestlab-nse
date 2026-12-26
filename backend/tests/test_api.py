@@ -25,6 +25,35 @@ def test_backtest_cached_ticker(sid):
     assert j["metrics"]["max_drawdown"] <= 0
 
 
+def test_engine_failure_is_not_reported_as_a_data_failure(monkeypatch):
+    # A bug in the backtest engine used to surface as 502 "Could not load data
+    # for ...", which points at Yahoo for a fault in our own code.
+    def boom(*a, **k):
+        raise RuntimeError("engine exploded")
+    monkeypatch.setattr(main.bt, "run", boom)
+    r = client.post("/backtest", json={"ticker": "RELIANCE", "strategy": "sma_cross", "start": "2016-01-01"})
+    assert r.status_code == 500, r.text
+    assert "Could not load data" not in r.json()["detail"]
+    assert "engine exploded" in r.json()["detail"]
+
+
+def test_data_failure_still_reports_the_source(monkeypatch):
+    def boom(*a, **k):
+        raise ConnectionError("upstream down")
+    monkeypatch.setattr(main.data, "load", boom)
+    r = client.post("/backtest", json={"ticker": "RELIANCE", "strategy": "sma_cross"})
+    assert r.status_code == 502, r.text
+    assert "Could not load data" in r.json()["detail"]
+
+
+def test_unknown_ticker_stays_a_client_error(monkeypatch):
+    def boom(*a, **k):
+        raise ValueError("Bad ticker ''")
+    monkeypatch.setattr(main.data, "load", boom)
+    r = client.post("/backtest", json={"ticker": "", "strategy": "sma_cross"})
+    assert r.status_code == 400, r.text
+
+
 def test_bad_dates_are_a_client_error_not_a_data_failure():
     # An unparseable date used to reach the pandas slice, raise a TypeError and
     # come back as 502 "Could not load data for ...", which blames the data
